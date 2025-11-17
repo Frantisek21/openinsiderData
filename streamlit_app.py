@@ -7,6 +7,8 @@ import plotly.express as px
 import plotly.graph_objects as go
 from typing import Dict, List, Optional
 import time
+import json
+from pathlib import Path
 
 # Page configuration
 st.set_page_config(
@@ -193,6 +195,52 @@ class OpenInsiderStreamlit:
         except:
             return 0.0
 
+    @staticmethod
+    def create_link_html(ticker: str, text: str = None) -> str:
+        """Create HTML for clickable links to SEC, OpenInsider, and Yahoo Finance"""
+        if not ticker or ticker.lower() in ['n/a', '']:
+            return ticker
+
+        display_text = text or ticker
+
+        # URLs
+        sec_url = f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={ticker}&type=4&dateb=&owner=only&count=100"
+        openinsider_url = f"http://openinsider.com/{ticker}"
+        yahoo_url = f"https://finance.yahoo.com/quote/{ticker}"
+
+        # Create compact link HTML
+        html = f'''
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <strong>{display_text}</strong>
+            <a href="{sec_url}" target="_blank" style="font-size: 0.8em;" title="SEC Filings">📄</a>
+            <a href="{openinsider_url}" target="_blank" style="font-size: 0.8em;" title="OpenInsider">🔍</a>
+            <a href="{yahoo_url}" target="_blank" style="font-size: 0.8em;" title="Yahoo Finance">💹</a>
+        </div>
+        '''
+        return html
+
+    @staticmethod
+    def load_watchlist() -> List[str]:
+        """Load watchlist from file"""
+        watchlist_file = Path(".watchlist.json")
+        if watchlist_file.exists():
+            try:
+                with open(watchlist_file, 'r') as f:
+                    return json.load(f)
+            except:
+                return []
+        return []
+
+    @staticmethod
+    def save_watchlist(watchlist: List[str]) -> None:
+        """Save watchlist to file"""
+        watchlist_file = Path(".watchlist.json")
+        try:
+            with open(watchlist_file, 'w') as f:
+                json.dump(watchlist, f)
+        except Exception as e:
+            st.error(f"Error saving watchlist: {e}")
+
 
 def main():
     """Main Streamlit application"""
@@ -233,6 +281,55 @@ def main():
         value=7,
         help="Number of days to look back from today"
     )
+
+    # Watchlist section
+    st.sidebar.markdown("---")
+    st.sidebar.subheader("⭐ Watchlist")
+
+    # Initialize watchlist in session state
+    if 'watchlist' not in st.session_state:
+        st.session_state['watchlist'] = OpenInsiderStreamlit.load_watchlist()
+
+    # Add ticker to watchlist
+    col1, col2 = st.sidebar.columns([3, 1])
+    with col1:
+        new_ticker = st.text_input("Add ticker:", "", key="new_ticker_input", label_visibility="collapsed", placeholder="e.g., AAPL")
+    with col2:
+        if st.button("➕", help="Add to watchlist"):
+            if new_ticker and new_ticker.upper() not in st.session_state['watchlist']:
+                st.session_state['watchlist'].append(new_ticker.upper())
+                OpenInsiderStreamlit.save_watchlist(st.session_state['watchlist'])
+                st.success(f"Added {new_ticker.upper()}")
+                st.rerun()
+
+    # Display watchlist
+    if st.session_state['watchlist']:
+        st.sidebar.write(f"**Tracking {len(st.session_state['watchlist'])} ticker(s):**")
+
+        # Display with remove buttons
+        for ticker in st.session_state['watchlist'][:]:  # Copy list to avoid modification during iteration
+            col1, col2 = st.sidebar.columns([4, 1])
+            with col1:
+                st.write(f"• {ticker}")
+            with col2:
+                if st.button("❌", key=f"remove_{ticker}", help=f"Remove {ticker}"):
+                    st.session_state['watchlist'].remove(ticker)
+                    OpenInsiderStreamlit.save_watchlist(st.session_state['watchlist'])
+                    st.rerun()
+
+        # Filter by watchlist checkbox
+        filter_watchlist = st.sidebar.checkbox("📌 Show only watchlist", key="filter_watchlist")
+
+        # Clear all button
+        if st.sidebar.button("🗑️ Clear All"):
+            st.session_state['watchlist'] = []
+            OpenInsiderStreamlit.save_watchlist([])
+            st.rerun()
+    else:
+        st.sidebar.info("Add tickers to track specific stocks")
+        filter_watchlist = False
+
+    st.sidebar.markdown("---")
 
     # Custom filters (shown for Custom screener)
     custom_params = {}
@@ -344,13 +441,40 @@ def main():
 
                 # Filter dataframe
                 display_df = df.copy()
+
+                # Apply watchlist filter if enabled
+                if filter_watchlist and st.session_state.get('watchlist'):
+                    if ticker_col:
+                        display_df = display_df[display_df[ticker_col].str.upper().isin([t.upper() for t in st.session_state['watchlist']])]
+
+                # Apply search filter
                 if search_term:
                     mask = display_df.astype(str).apply(
                         lambda x: x.str.contains(search_term, case=False, na=False)
                     ).any(axis=1)
                     display_df = display_df[mask]
 
-                # Display table
+                # Show watchlist badge if filtered
+                if filter_watchlist and st.session_state.get('watchlist'):
+                    st.info(f"📌 Filtered to watchlist: {', '.join(st.session_state['watchlist'])}")
+
+                # Create display dataframe with links
+                display_df_html = display_df.copy()
+
+                # Add clickable links to ticker column
+                if ticker_col and ticker_col in display_df_html.columns:
+                    # Store original ticker column
+                    display_df_html['_ticker_original'] = display_df_html[ticker_col]
+
+                    # Create HTML links
+                    display_df_html[ticker_col] = display_df_html[ticker_col].apply(
+                        lambda x: OpenInsiderStreamlit.create_link_html(x)
+                    )
+
+                # Display table with HTML (note: st.dataframe doesn't render HTML, so we'll use markdown for key info)
+                st.write("**Quick Links:** Click ticker symbols below to view on SEC 📄, OpenInsider 🔍, or Yahoo Finance 💹")
+
+                # Display standard dataframe (we'll add a separate section for links)
                 st.dataframe(
                     display_df.head(rows_to_show),
                     use_container_width=True,
@@ -358,6 +482,20 @@ def main():
                 )
 
                 st.caption(f"Showing {min(len(display_df), rows_to_show)} of {len(display_df)} transactions")
+
+                # Add quick links section below table
+                if ticker_col and not display_df.empty:
+                    with st.expander("🔗 Quick Links for Tickers in View"):
+                        unique_tickers = display_df.head(rows_to_show)[ticker_col].unique()[:20]  # Show first 20
+                        cols = st.columns(4)
+                        for idx, ticker in enumerate(unique_tickers):
+                            if ticker and str(ticker).lower() != 'n/a':
+                                with cols[idx % 4]:
+                                    st.markdown(f"**{ticker}**")
+                                    sec_url = f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={ticker}&type=4&dateb=&owner=only&count=100"
+                                    oi_url = f"http://openinsider.com/{ticker}"
+                                    yf_url = f"https://finance.yahoo.com/quote/{ticker}"
+                                    st.markdown(f"[📄 SEC]({sec_url}) | [🔍 OI]({oi_url}) | [💹 Yahoo]({yf_url})", unsafe_allow_html=True)
 
             with tab2:
                 st.subheader("Data Visualizations")
@@ -420,11 +558,14 @@ def main():
             with tab3:
                 st.subheader("Export Data")
 
-                col1, col2 = st.columns(2)
+                # Use the filtered dataframe for export
+                export_df = display_df if 'display_df' in locals() else df
+
+                col1, col2, col3 = st.columns(3)
 
                 with col1:
                     # CSV export
-                    csv = df.to_csv(index=False).encode('utf-8')
+                    csv = export_df.to_csv(index=False).encode('utf-8')
                     st.download_button(
                         label="📥 Download as CSV",
                         data=csv,
@@ -439,7 +580,7 @@ def main():
                         from io import BytesIO
                         buffer = BytesIO()
                         with pd.ExcelWriter(buffer, engine='openpyxl') as writer:
-                            df.to_excel(writer, index=False, sheet_name='Insider Trades')
+                            export_df.to_excel(writer, index=False, sheet_name='Insider Trades')
 
                         st.download_button(
                             label="📥 Download as Excel",
@@ -451,7 +592,41 @@ def main():
                     except ImportError:
                         st.info("Install openpyxl for Excel export: pip install openpyxl")
 
-                st.info("💡 Tip: Use the search and filter options in the Data Table tab before exporting")
+                with col3:
+                    # Tickers only export
+                    if ticker_col and ticker_col in export_df.columns:
+                        unique_tickers = export_df[ticker_col].dropna().unique()
+                        tickers_text = ', '.join(sorted([str(t) for t in unique_tickers if str(t).lower() != 'n/a']))
+
+                        st.download_button(
+                            label="📋 Export Tickers Only",
+                            data=tickers_text.encode('utf-8'),
+                            file_name=f"tickers_{selected_screener.replace(' ', '_').lower()}_{datetime.now().strftime('%Y%m%d')}.txt",
+                            mime="text/plain",
+                            use_container_width=True,
+                            help="Download comma-separated list of unique tickers"
+                        )
+
+                        # Show preview
+                        st.info(f"**{len(unique_tickers)} unique tickers** ready for export")
+                        with st.expander("Preview tickers"):
+                            st.code(tickers_text, language=None)
+
+                st.info("💡 Tip: Use the search and filter options (including watchlist filter) in the Data Table tab before exporting")
+
+                # Export stats
+                st.markdown("---")
+                st.write("**Export includes:**")
+                col1, col2, col3 = st.columns(3)
+                with col1:
+                    st.metric("Transactions", len(export_df))
+                with col2:
+                    if ticker_col and ticker_col in export_df.columns:
+                        st.metric("Unique Tickers", export_df[ticker_col].nunique())
+                with col3:
+                    if value_col and value_col in export_df.columns:
+                        total = export_df[value_col].apply(OpenInsiderStreamlit.clean_currency).sum()
+                        st.metric("Total Value", f"${total:,.0f}")
 
         else:
             st.warning("No data available for the selected criteria. Try adjusting your filters or time range.")

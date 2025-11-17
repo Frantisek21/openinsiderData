@@ -37,6 +37,7 @@ data/
 *.log
 *.csv
 *.parquet
+.watchlist.json
 
 # Environment variables
 .env

@@ -37,7 +37,9 @@ streamlit run streamlit_app.py
 - 🪙 **Penny Stock Buys**: Purchases in stocks under $5
 - 🔧 **Custom Screener**: Build your own filters
 - 📊 **Interactive Charts**: Visualize insider activity
-- 💾 **Export**: Download as CSV or Excel
+- 💾 **Export**: Download as CSV, Excel, or Tickers Only
+- ⭐ **Watchlist**: Track specific tickers with persistence
+- 🔗 **Quick Links**: Direct links to SEC filings, OpenInsider, and Yahoo Finance
 
 ### 2. ⚙️ CLI Script (Advanced Users)
 Automated batch scraping with configuration file.
@@ -140,9 +142,14 @@ streamlit run streamlit_app.py
 5. Click "Fetch Data" to load insider trades
 
 6. Explore data in tabs:
-   - **Data Table**: Searchable, filterable table
+   - **Data Table**: Searchable, filterable table with quick links to SEC/OpenInsider/Yahoo
    - **Visualizations**: Interactive charts
-   - **Export**: Download CSV or Excel
+   - **Export**: Download CSV, Excel, or Tickers Only
+
+**New Features:**
+- **Watchlist**: Add tickers to track specific stocks, filter data by watchlist
+- **Quick Links**: Click to view SEC Form 4 filings, OpenInsider pages, or Yahoo Finance quotes
+- **Export Tickers**: Get comma-separated list of tickers for easy import to trading platforms
 
 ### CLI Script
 

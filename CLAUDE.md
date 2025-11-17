@@ -105,18 +105,21 @@ The Streamlit app provides a user-friendly web interface for real-time insider t
 **Features**:
 - Caching with `@st.cache_data` (1-hour TTL)
 - Interactive visualizations using Plotly
-- Export to CSV and Excel
+- Export to CSV, Excel, and Tickers Only
 - Real-time data fetching
 - Summary statistics dashboard
 - Searchable/filterable data tables
+- Watchlist with persistent storage (`.watchlist.json`)
+- Quick links to SEC, OpenInsider, and Yahoo Finance
+- Watchlist filtering for focused analysis
 
 **UI Organization**:
-1. **Sidebar**: Screener selection, time range, custom filters
+1. **Sidebar**: Screener selection, time range, watchlist management, custom filters
 2. **Main Area**:
    - Summary statistics (metrics)
-   - Tab 1: Data table with search
+   - Tab 1: Data table with search, watchlist filter, and quick links
    - Tab 2: Interactive visualizations
-   - Tab 3: Export options
+   - Tab 3: Export options (CSV, Excel, Tickers Only)
 
 ### Data Flow
 
@@ -452,12 +455,13 @@ Common debugging steps:
 | Purpose | Location | Notes |
 |---------|----------|-------|
 | CLI script | `openinsider_scraper.py` | Automated batch scraping |
-| Streamlit app | `streamlit_app.py` | Interactive web interface (NEW!) |
-| Streamlit guide | `STREAMLIT_GUIDE.md` | Comprehensive user guide (NEW!) |
+| Streamlit app | `streamlit_app.py` | Interactive web interface |
+| Streamlit guide | `STREAMLIT_GUIDE.md` | Comprehensive user guide |
 | Configuration | `config.yaml` | CLI scraper config only |
+| Watchlist | `.watchlist.json` | User's tracked tickers (gitignored) |
 | Dependencies | `requirements.txt` | Python 3.8+ compatible |
 | Docker config | `Dockerfile` | Uses Python 3.11-slim |
-| Git ignore | `.gitignore` | Excludes cache, data, logs |
+| Git ignore | `.gitignore` | Excludes cache, data, logs, watchlist |
 | User docs | `README.md` | Installation and usage (both apps) |
 | AI docs | `CLAUDE.md` | This file |
 | Security policy | `SECURITY.md` | Vulnerability reporting |

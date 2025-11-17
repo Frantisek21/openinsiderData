@@ -32,7 +32,59 @@ Insider trading (legal form) occurs when corporate executives, directors, and em
 
 ## App Features
 
-### 1. Preset Screeners
+### 1. Watchlist Feature ⭐ NEW!
+
+Track your favorite stocks and quickly filter insider activity:
+
+**How to use:**
+1. In the sidebar, find the "⭐ Watchlist" section
+2. Type a ticker symbol (e.g., AAPL) and click ➕
+3. Your watchlist is saved automatically (persists between sessions)
+4. Check "📌 Show only watchlist" to filter data to your tracked tickers
+5. Click ❌ next to any ticker to remove it
+6. Use "🗑️ Clear All" to reset your watchlist
+
+**Benefits:**
+- Focus on specific stocks you're interested in
+- Quickly see if any insiders are trading your holdings
+- Watchlist persists across sessions (saved to `.watchlist.json`)
+- Filter visualizations and exports to watchlist only
+
+### 2. Quick Links 🔗 NEW!
+
+Every ticker in the data table now has direct links to:
+
+**📄 SEC** - View all Form 4 filings for this company on SEC.gov
+**🔍 OpenInsider** - See company page on OpenInsider with detailed history
+**💹 Yahoo Finance** - Check current stock price and charts
+
+**How to access:**
+- Links appear below the data table in an expandable "Quick Links" section
+- Click any icon to open in a new tab
+- Links are available for all unique tickers in the current view
+
+### 3. Export Tickers Only 📋 NEW!
+
+Need just the ticker symbols for your trading platform?
+
+**What it does:**
+- Exports only unique ticker symbols as comma-separated text
+- Perfect for importing to trading platforms, screeners, or watchlists
+- Shows preview before download
+- Respects current filters (search, watchlist, etc.)
+
+**How to use:**
+1. Go to the "💾 Export" tab
+2. Click "📋 Export Tickers Only"
+3. Get a .txt file with format: AAPL, MSFT, GOOGL, TSLA
+
+**Use cases:**
+- Import to your broker's watchlist
+- Paste into stock screeners
+- Quick copy for research
+- Share ticker lists with others
+
+### 4. Preset Screeners
 
 The sidebar offers 7 preset screeners optimized for different strategies:
 
@@ -220,7 +272,18 @@ Charts quickly reveal:
 
 ## Common Use Cases
 
-### Case 1: Daily Market Scan
+### Case 1: Monitor Your Portfolio ⭐ NEW!
+**Goal:** Track insider activity in stocks you own
+**Steps:**
+1. Add your holdings to watchlist (e.g., AAPL, MSFT, TSLA)
+2. Select "Latest Insider Purchases"
+3. Check "📌 Show only watchlist"
+4. See if any insiders are buying your stocks
+5. Export tickers of stocks with recent buys
+
+**Why it matters:** If insiders are buying your holdings, that's a positive signal
+
+### Case 2: Daily Market Scan
 **Goal:** Find new opportunities
 **Steps:**
 1. Select "Latest Cluster Buys"
