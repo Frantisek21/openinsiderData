@@ -23,12 +23,14 @@ This document provides comprehensive guidance for AI assistants working with the
 
 ```
 openinsiderData/
-├── openinsider_scraper.py    # Main scraper implementation
+├── openinsider_scraper.py    # Main CLI scraper implementation
+├── streamlit_app.py          # Streamlit web app (NEW!)
 ├── config.yaml               # Configuration file (user-specific paths)
 ├── requirements.txt          # Python dependencies
 ├── Dockerfile               # Docker containerization config
 ├── .gitignore              # Git ignore patterns
 ├── README.md               # User documentation
+├── STREAMLIT_GUIDE.md       # Streamlit app user guide (NEW!)
 ├── SECURITY.md             # Security policy and guidelines
 ├── CLAUDE.md               # This file
 ├── .cache/                 # Cache directory (gitignored)
@@ -38,7 +40,14 @@ openinsiderData/
 
 ## Architecture and Design Patterns
 
-### Main Components
+### Two Application Modes
+
+The repository now offers two ways to interact with OpenInsider data:
+
+1. **CLI Scraper** (`openinsider_scraper.py`): Automated batch processing with YAML configuration
+2. **Streamlit Web App** (`streamlit_app.py`): Interactive web interface with preset screeners
+
+### CLI Scraper Components
 
 #### 1. ScraperConfig (dataclass)
 **Location**: `openinsider_scraper.py:18-38`
@@ -71,14 +80,60 @@ The core scraper class that orchestrates the entire data collection process.
 - `scrape()` - Main entry point that coordinates the entire scraping process
 - `_save_data(data)` - Saves collected data to CSV or Parquet
 
+### Streamlit App Components
+
+#### OpenInsiderStreamlit Class
+**Location**: `streamlit_app.py:31-171`
+
+The Streamlit app provides a user-friendly web interface for real-time insider trading analysis.
+
+**Preset Screeners** (`streamlit_app.py:33-59`):
+- **Latest Cluster Buys**: Multiple insiders buying (pcls=1)
+- **Latest Cluster Sells**: Multiple insiders selling (scls=1)
+- **Latest Insider Purchases**: All purchases (xs=1)
+- **Latest Insider Sales**: All sales (xp=1)
+- **CEO/CFO Purchases $25k+**: C-suite buys over $25k
+- **Large Purchases $100k+**: Significant insider buys
+- **Latest Penny Stock Buys**: Purchases in stocks under $5
+- **Custom**: User-defined filters
+
+**Key Methods**:
+- `fetch_data(screener_type, days, custom_params)` - Fetches and caches data from OpenInsider
+- `clean_currency(value)` - Cleans currency strings
+- `clean_number(value)` - Cleans numeric strings
+
+**Features**:
+- Caching with `@st.cache_data` (1-hour TTL)
+- Interactive visualizations using Plotly
+- Export to CSV and Excel
+- Real-time data fetching
+- Summary statistics dashboard
+- Searchable/filterable data tables
+
+**UI Organization**:
+1. **Sidebar**: Screener selection, time range, custom filters
+2. **Main Area**:
+   - Summary statistics (metrics)
+   - Tab 1: Data table with search
+   - Tab 2: Interactive visualizations
+   - Tab 3: Export options
+
 ### Data Flow
 
+#### CLI Scraper Flow
 1. **Initialization**: Load config → Setup logging → Create directories
 2. **Scraping**: Generate month ranges → Parallel fetch via ThreadPoolExecutor → Parse HTML tables → Apply filters
 3. **Caching**: Check cache validity → Load from cache if valid → Save to cache after fetch
 4. **Output**: Collect all data → Convert to DataFrame → Save as CSV/Parquet
 
-### Threading Model
+#### Streamlit App Flow
+1. **User Selection**: Choose preset screener or custom filters
+2. **Data Fetch**: Build URL parameters → HTTP request to OpenInsider → Parse HTML table
+3. **Caching**: Check Streamlit cache → Return cached data if fresh (1 hour TTL)
+4. **Display**: Show summary metrics → Populate data table → Generate visualizations
+5. **Export**: User downloads CSV or Excel on demand
+
+### Threading Model (CLI Scraper)
 
 The scraper uses `ThreadPoolExecutor` for concurrent month-by-month data fetching:
 - **Location**: `openinsider_scraper.py:214-236`
@@ -152,8 +207,21 @@ pip install -r requirements.txt
 # Edit config.yaml with appropriate paths
 ```
 
-### Running the Scraper
+### Running the Applications
 
+#### Streamlit Web App (Recommended for Users)
+```bash
+# Launch the Streamlit app
+streamlit run streamlit_app.py
+
+# Custom port
+streamlit run streamlit_app.py --server.port 8502
+
+# Disable auto-opening browser
+streamlit run streamlit_app.py --server.headless true
+```
+
+#### CLI Scraper (Automated Batch Processing)
 ```bash
 # Standard execution
 python openinsider_scraper.py
@@ -266,7 +334,46 @@ Benefits:
 
 ## Common Tasks for AI Assistants
 
-### 1. Adding New Filters
+### Working with Streamlit App
+
+#### 1. Adding New Preset Screeners
+When adding a new preset screener:
+1. Add entry to `PRESET_SCREENERS` dict in `streamlit_app.py`
+2. Define description, params dict, and icon
+3. Test URL parameters work with OpenInsider
+4. Update STREAMLIT_GUIDE.md with usage instructions
+
+Example:
+```python
+"New Screener Name": {
+    "description": "What this screener shows",
+    "params": {"param1": "value1", "param2": "value2"},
+    "icon": "🎯"
+}
+```
+
+#### 2. Modifying Visualizations
+To add/modify charts in the Visualizations tab:
+1. Locate the tab2 section in `main()` function
+2. Use Plotly Express (`px`) or Graph Objects (`go`)
+3. Access dataframe columns dynamically (use `next()` to find columns)
+4. Set appropriate height and use `use_container_width=True`
+
+#### 3. Adjusting Cache Duration
+Streamlit cache settings in `fetch_data()`:
+- Decorator: `@st.cache_data(ttl=3600)` (3600 seconds = 1 hour)
+- Modify `ttl` parameter for different cache duration
+- Clear cache: User can press 'C' in browser or restart app
+
+#### 4. Adding Custom Filters
+In Custom screener mode, filters are in sidebar:
+1. Add UI element (slider, selectbox, etc.) in Custom filters section
+2. Update `custom_params` dict with OpenInsider parameter
+3. Parameters passed to `fetch_data()` when screener="Custom"
+
+### Working with CLI Scraper
+
+### 1. Adding New Filters (CLI)
 
 When adding a new filter:
 1. Add field to `ScraperConfig` dataclass
@@ -344,12 +451,15 @@ Common debugging steps:
 
 | Purpose | Location | Notes |
 |---------|----------|-------|
-| Main script | `openinsider_scraper.py` | Single file implementation |
-| Configuration | `config.yaml` | User-specific paths present |
+| CLI script | `openinsider_scraper.py` | Automated batch scraping |
+| Streamlit app | `streamlit_app.py` | Interactive web interface (NEW!) |
+| Streamlit guide | `STREAMLIT_GUIDE.md` | Comprehensive user guide (NEW!) |
+| Configuration | `config.yaml` | CLI scraper config only |
 | Dependencies | `requirements.txt` | Python 3.8+ compatible |
 | Docker config | `Dockerfile` | Uses Python 3.11-slim |
 | Git ignore | `.gitignore` | Excludes cache, data, logs |
-| User docs | `README.md` | Installation and usage |
+| User docs | `README.md` | Installation and usage (both apps) |
+| AI docs | `CLAUDE.md` | This file |
 | Security policy | `SECURITY.md` | Vulnerability reporting |
 | Output data | `data/` | Gitignored, configurable |
 | Cache files | `.cache/` | Gitignored, JSON format |
@@ -385,29 +495,56 @@ requests==2.32.2           # HTTP library
 beautifulsoup4==4.12.2     # HTML parsing
 PyYAML==6.0.1             # YAML configuration
 pandas==2.2               # Data manipulation
-tqdm==4.66.1              # Progress bars
+tqdm==4.66.1              # Progress bars (CLI only)
 python-dotenv==1.0.0      # Environment variables
-retry==0.9.2              # Retry decorator
+retry==0.9.2              # Retry decorator (CLI only)
+streamlit==1.39.0         # Web app framework (NEW!)
+plotly==5.24.1            # Interactive visualizations (NEW!)
+openpyxl==3.1.5           # Excel export support (NEW!)
 ```
 
 ## AI Assistant Best Practices
 
 When working with this codebase:
 
+### General
+1. **Determine which app the user wants** - Streamlit for interactive use, CLI for automation
+2. **Follow existing code style** - underscore prefixes for private methods
+3. **Handle errors gracefully** - return empty data rather than crashing
+4. **Update relevant docs** - README.md for users, CLAUDE.md for AI assistants
+5. **Respect the website** - don't make excessive requests
+
+### Streamlit App
+1. **Test interactively** - Run `streamlit run streamlit_app.py` and test in browser
+2. **Use caching** - Leverage `@st.cache_data` for expensive operations
+3. **Dynamic column access** - Use `next()` to find columns (table structure may vary)
+4. **Mobile-friendly** - Keep layouts responsive with `use_container_width=True`
+5. **Clear error messages** - Use `st.error()`, `st.warning()`, `st.info()` appropriately
+6. **Update STREAMLIT_GUIDE.md** when adding features
+
+### CLI Scraper
 1. **Always verify config.yaml paths** before running - they may be user-specific
 2. **Test with small date ranges first** to avoid long-running operations
 3. **Check logs for errors** after any scraping operation
 4. **Use cache during development** to avoid repeated requests
-5. **Follow existing code style** - underscore prefixes for private methods
-6. **Add logging statements** for new features at appropriate levels
-7. **Handle errors gracefully** - return empty data rather than crashing
-8. **Update README.md** if adding user-facing features
-9. **Consider thread safety** when modifying concurrent operations
-10. **Respect the website** - don't increase workers excessively
+5. **Add logging statements** for new features at appropriate levels
+6. **Consider thread safety** when modifying concurrent operations
 
 ## Questions to Ask Users
 
 Before making significant changes:
+
+### For Application Choice:
+- Do you want interactive analysis (Streamlit) or automated scraping (CLI)?
+- Is this for one-time exploration or recurring data collection?
+
+### For Streamlit App:
+- Which screener are you interested in? (Cluster buys, sales, custom?)
+- What time range? (Last 7 days, 30 days, etc.)
+- Do you need to export data or just view it?
+- Any specific companies or sectors to focus on?
+
+### For CLI Scraper:
 - What date range should be scraped?
 - Should cache be enabled or cleared?
 - What output format is preferred (CSV vs Parquet)?
@@ -416,6 +553,19 @@ Before making significant changes:
 - Should Docker or native Python be used?
 
 ## Troubleshooting Guide
+
+### Streamlit App Issues
+
+| Issue | Likely Cause | Solution |
+|-------|--------------|----------|
+| App won't start | Missing dependencies | Run `pip install -r requirements.txt` |
+| Port already in use | Another app on 8501 | Use `--server.port 8502` |
+| No data displayed | Network/cache issue | Click "Fetch Data" again, check internet |
+| Slow performance | Large dataset/time range | Reduce days, leverage cached results |
+| Visualizations broken | Column names changed | Check dynamic column finding logic |
+| Export fails | Missing openpyxl | Install: `pip install openpyxl` |
+
+### CLI Scraper Issues
 
 | Issue | Likely Cause | Solution |
 |-------|--------------|----------|
@@ -429,4 +579,5 @@ Before making significant changes:
 ---
 
 **Last Updated**: 2025-11-17
-**Codebase Version**: Based on commit f4d95e3
+**Codebase Version**: Based on commit f4d95e3 + Streamlit app addition
+**Major Addition**: Streamlit web app with preset screeners for cluster buys/sells analysis

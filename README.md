@@ -3,8 +3,9 @@
 [![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![Code Style](https://img.shields.io/badge/code%20style-black-black.svg)](https://github.com/psf/black)
+[![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B.svg)](https://streamlit.io)
 
-A robust Python scraper for collecting insider trading data from openinsider.com.
+A robust Python scraper for collecting insider trading data from openinsider.com, with both CLI and web-based Streamlit interface.
 
 ## ✨ Features
 
@@ -16,6 +17,34 @@ A robust Python scraper for collecting insider trading data from openinsider.com
 - Automatic retry mechanism for failed requests
 - Progress tracking with progress bar
 - Docker support for easy deployment
+
+## 🎯 Two Ways to Use
+
+### 1. 🌐 Streamlit Web App (Recommended for Beginners)
+A user-friendly web interface with preset screeners and interactive visualizations.
+
+```bash
+streamlit run streamlit_app.py
+```
+
+**Features:**
+- 🟢 **Cluster Buys**: Multiple insiders buying - strong bullish signal
+- 🔴 **Cluster Sells**: Multiple insiders selling
+- ⬆️ **Latest Purchases**: All recent insider buys
+- ⬇️ **Latest Sales**: All recent insider sells
+- 👔 **CEO/CFO Purchases**: C-suite purchases $25k+
+- 💰 **Large Purchases**: Insider buys $100k+
+- 🪙 **Penny Stock Buys**: Purchases in stocks under $5
+- 🔧 **Custom Screener**: Build your own filters
+- 📊 **Interactive Charts**: Visualize insider activity
+- 💾 **Export**: Download as CSV or Excel
+
+### 2. ⚙️ CLI Script (Advanced Users)
+Automated batch scraping with configuration file.
+
+```bash
+python openinsider_scraper.py
+```
 
 ## 🚀 Installation
 
@@ -91,10 +120,38 @@ cache:
 
 ## 🔧 Usage
 
-Run the scraper:
+### Streamlit Web App
+
+1. Launch the app:
+```bash
+streamlit run streamlit_app.py
+```
+
+2. Open your browser (usually auto-opens to http://localhost:8501)
+
+3. Select a preset screener from the sidebar:
+   - Latest Cluster Buys (recommended for strong signals)
+   - Latest Cluster Sells
+   - CEO/CFO Purchases $25k+
+   - Or create a custom screener
+
+4. Adjust time range and filters
+
+5. Click "Fetch Data" to load insider trades
+
+6. Explore data in tabs:
+   - **Data Table**: Searchable, filterable table
+   - **Visualizations**: Interactive charts
+   - **Export**: Download CSV or Excel
+
+### CLI Script
+
+Run the traditional scraper:
 ```bash
 python openinsider_scraper.py
 ```
+
+Configure via `config.yaml` (see Configuration section below).
 
 ## 🐳 Docker Support
 
