@@ -24,13 +24,14 @@ This document provides comprehensive guidance for AI assistants working with the
 ```
 openinsiderData/
 ├── openinsider_scraper.py    # Main CLI scraper implementation
-├── streamlit_app.py          # Streamlit web app (NEW!)
+├── streamlit_app.py          # Streamlit insider screener app
+├── analysis_app.py           # AI-powered equity position analyzer (Claude + yfinance)
 ├── config.yaml               # Configuration file (user-specific paths)
 ├── requirements.txt          # Python dependencies
 ├── Dockerfile               # Docker containerization config
 ├── .gitignore              # Git ignore patterns
 ├── README.md               # User documentation
-├── STREAMLIT_GUIDE.md       # Streamlit app user guide (NEW!)
+├── STREAMLIT_GUIDE.md       # Streamlit screener app user guide
 ├── SECURITY.md             # Security policy and guidelines
 ├── CLAUDE.md               # This file
 ├── .cache/                 # Cache directory (gitignored)
@@ -40,12 +41,13 @@ openinsiderData/
 
 ## Architecture and Design Patterns
 
-### Two Application Modes
+### Three Application Modes
 
-The repository now offers two ways to interact with OpenInsider data:
+The repository offers three ways to interact with financial data:
 
 1. **CLI Scraper** (`openinsider_scraper.py`): Automated batch processing with YAML configuration
-2. **Streamlit Web App** (`streamlit_app.py`): Interactive web interface with preset screeners
+2. **Insider Screener App** (`streamlit_app.py`): Interactive web interface with preset screeners for cluster buys/sells
+3. **Equity Analyzer App** (`analysis_app.py`): AI-powered sell/hold analysis using Claude API + yfinance
 
 ### CLI Scraper Components
 
@@ -120,6 +122,43 @@ The Streamlit app provides a user-friendly web interface for real-time insider t
    - Tab 1: Data table with search, watchlist filter, and quick links
    - Tab 2: Interactive visualizations
    - Tab 3: Export options (CSV, Excel, Tickers Only)
+
+### Equity Analyzer App Components
+
+#### Key Functions in analysis_app.py
+
+| Function | Purpose |
+|----------|---------|
+| `fetch_stock_data(ticker)` | Fetches 90-day OHLCV + fundamentals from yfinance. Returns `(data_dict, error)`. Cached 5 min via `@st.cache_data(ttl=300)`. |
+| `build_chart(data, avg_price)` | Constructs Plotly candlestick chart with SMA 20, SMA 50, and dashed avg-cost line. Dark theme (`#0d1117`). |
+| `build_prompt(data, avg_price, shares, geo_context)` | Constructs the structured user message for Claude with all stock metrics and 6-section analysis request. |
+| `call_claude(prompt)` | Calls `claude-sonnet-4-6` via the `anthropic` SDK. Returns `(text, error)`. Reads `ANTHROPIC_API_KEY` from environment. |
+| `parse_sections(text)` | Splits Claude response into 6 labelled sections by scanning for numbered headers. |
+| `detect_recommendation(text)` | Returns `'SELL'`, `'REDUCE'`, or `'HOLD'` from the recommendation section text. |
+| `render_analysis_card(title, content, css_class)` | Renders a dark-styled HTML card via `st.markdown(unsafe_allow_html=True)`. |
+| `format_market_cap(mc)` | Formats large numbers as `$2.50T`, `$350.00B`, `$450.00M`. |
+| `main()` | Full Streamlit app: sidebar inputs → fetch data → metrics row → chart → Claude call → 6 analysis cards. |
+
+**Launch command:**
+```bash
+ANTHROPIC_API_KEY=sk-ant-... streamlit run analysis_app.py
+```
+
+**Environment variables required:**
+- `ANTHROPIC_API_KEY` — Anthropic API key (mandatory for analysis)
+
+**Section labels parsed from Claude response:**
+1. POSITION SUMMARY → "Position Summary"
+2. SECTOR AND MACRO EXPOSURE → "Sector and Macro Exposure"
+3. TECHNICAL ANALYSIS → "Technical Analysis"
+4. RISK ASSESSMENT → "Risk Assessment"
+5. RECOMMENDATION → "Recommendation"
+6. CONFIDENCE LEVEL → "Confidence Level"
+
+**CSS card classes:**
+- `card-sell` — red left border, dark red background (SELL recommendation)
+- `card-hold` — blue left border (HOLD recommendation)
+- `card-reduce` — orange left border, dark yellow background (REDUCE recommendation)
 
 ### Data Flow
 
@@ -455,8 +494,9 @@ Common debugging steps:
 | Purpose | Location | Notes |
 |---------|----------|-------|
 | CLI script | `openinsider_scraper.py` | Automated batch scraping |
-| Streamlit app | `streamlit_app.py` | Interactive web interface |
-| Streamlit guide | `STREAMLIT_GUIDE.md` | Comprehensive user guide |
+| Insider screener app | `streamlit_app.py` | Interactive web interface |
+| Equity analyzer app | `analysis_app.py` | AI-powered sell/hold analysis |
+| Streamlit guide | `STREAMLIT_GUIDE.md` | Comprehensive user guide for screener |
 | Configuration | `config.yaml` | CLI scraper config only |
 | Watchlist | `.watchlist.json` | User's tracked tickers (gitignored) |
 | Dependencies | `requirements.txt` | Python 3.8+ compatible |
@@ -487,10 +527,12 @@ Available transaction types (from README.md):
 ## Recent Changes and Evolution
 
 Based on git history:
-- **Recent**: Config and requirements adjustments (f4d95e3)
-- **9 months ago**: German comments translated to English (fbc376e)
-- **9 months ago**: Added `include_companies` filter (abd2d4d)
-- **10 months ago**: Security updates (requests 2.32.2, SECURITY.md)
+- **2026-03-01**: Added `analysis_app.py` — AI-powered equity position analyzer using Claude API + yfinance
+- **2026-03-01**: Added Streamlit screener app with watchlist, quick links, and tickers export
+- **2026-03-01**: Created `STREAMLIT_GUIDE.md`, updated all docs
+- **~9 months ago**: German comments translated to English (fbc376e)
+- **~9 months ago**: Added `include_companies` filter (abd2d4d)
+- **~10 months ago**: Security updates (requests 2.32.2, SECURITY.md)
 
 ## Dependencies and Versions
 
@@ -502,9 +544,12 @@ pandas==2.2               # Data manipulation
 tqdm==4.66.1              # Progress bars (CLI only)
 python-dotenv==1.0.0      # Environment variables
 retry==0.9.2              # Retry decorator (CLI only)
-streamlit==1.39.0         # Web app framework (NEW!)
-plotly==5.24.1            # Interactive visualizations (NEW!)
-openpyxl==3.1.5           # Excel export support (NEW!)
+streamlit==1.39.0         # Web app framework
+plotly==5.24.1            # Interactive visualizations
+openpyxl==3.1.5           # Excel export support
+anthropic>=0.40.0         # Claude API client (analysis_app.py)
+yfinance>=0.2.40          # Yahoo Finance data (analysis_app.py)
+numpy>=1.26.0             # Numerical computing (analysis_app.py)
 ```
 
 ## AI Assistant Best Practices
@@ -582,6 +627,6 @@ Before making significant changes:
 
 ---
 
-**Last Updated**: 2025-11-17
-**Codebase Version**: Based on commit f4d95e3 + Streamlit app addition
-**Major Addition**: Streamlit web app with preset screeners for cluster buys/sells analysis
+**Last Updated**: 2026-03-01
+**Codebase Version**: Three-app suite — CLI scraper, insider screener, AI equity analyzer
+**Major Addition**: AI-powered equity position analyzer (`analysis_app.py`) using Claude Sonnet + yfinance

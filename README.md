@@ -5,7 +5,7 @@
 [![Code Style](https://img.shields.io/badge/code%20style-black-black.svg)](https://github.com/psf/black)
 [![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B.svg)](https://streamlit.io)
 
-A robust Python scraper for collecting insider trading data from openinsider.com, with both CLI and web-based Streamlit interface.
+A Python toolkit for insider trading research and AI-powered equity position analysis, with both CLI and web-based Streamlit interfaces.
 
 ## ✨ Features
 
@@ -17,10 +17,29 @@ A robust Python scraper for collecting insider trading data from openinsider.com
 - Automatic retry mechanism for failed requests
 - Progress tracking with progress bar
 - Docker support for easy deployment
+- AI-powered sell/hold analysis via Claude API
 
-## 🎯 Two Ways to Use
+## 🎯 Three Ways to Use
 
-### 1. 🌐 Streamlit Web App (Recommended for Beginners)
+### 1. 🤖 AI Equity Analyzer (New)
+AI-powered sell/hold recommendation for any stock position using Claude Sonnet + yfinance.
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
+streamlit run analysis_app.py
+```
+
+**Features:**
+- 90-day candlestick chart with SMA 20, SMA 50, and avg-cost overlay
+- Unrealized P&L calculation from your average purchase price
+- 6-section structured analysis: Position Summary, Sector/Macro, Technical, Risk, Recommendation, Confidence
+- Color-coded recommendation card (SELL / HOLD / REDUCE)
+- Editable geopolitical/market context for scenario analysis
+- Dark professional terminal theme, no emojis
+
+**Requires:** `ANTHROPIC_API_KEY` environment variable
+
+### 2. 🌐 Insider Screener App
 A user-friendly web interface with preset screeners and interactive visualizations.
 
 ```bash
@@ -41,7 +60,7 @@ streamlit run streamlit_app.py
 - ⭐ **Watchlist**: Track specific tickers with persistence
 - 🔗 **Quick Links**: Direct links to SEC filings, OpenInsider, and Yahoo Finance
 
-### 2. ⚙️ CLI Script (Advanced Users)
+### 3. ⚙️ CLI Script (Advanced Users)
 Automated batch scraping with configuration file.
 
 ```bash
@@ -122,7 +141,23 @@ cache:
 
 ## 🔧 Usage
 
-### Streamlit Web App
+### AI Equity Analyzer
+
+1. Set your Anthropic API key:
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
+```
+
+2. Launch the app:
+```bash
+streamlit run analysis_app.py
+```
+
+3. Enter a ticker, your average purchase price, shares held, and the current market context
+
+4. Click "Run Analysis" — the app fetches live price data and returns a structured 6-section report
+
+### Insider Screener App
 
 1. Launch the app:
 ```bash
@@ -145,11 +180,6 @@ streamlit run streamlit_app.py
    - **Data Table**: Searchable, filterable table with quick links to SEC/OpenInsider/Yahoo
    - **Visualizations**: Interactive charts
    - **Export**: Download CSV, Excel, or Tickers Only
-
-**New Features:**
-- **Watchlist**: Add tickers to track specific stocks, filter data by watchlist
-- **Quick Links**: Click to view SEC Form 4 filings, OpenInsider pages, or Yahoo Finance quotes
-- **Export Tickers**: Get comma-separated list of tickers for easy import to trading platforms
 
 ### CLI Script
 
